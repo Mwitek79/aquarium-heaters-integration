@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Select an ESPHome aquarium controller",
+        "description": "Pair the ESPHome board in Home Assistant before adding it here.",
+        "data": {"controller": "ESPHome controller"}
+      },
+      "names": {
+        "title": "Name the tanks",
+        "description": "Enter a name for each detected channel, in the order shown.",
+        "data": {
+          "tank_1": "First detected channel",
+          "tank_2": "Second detected channel",
+          "tank_3": "Third detected channel",
+          "tank_4": "Fourth detected channel"
+        }
+      }
+    },
+    "error": {
+      "no_channels": "No complete aquarium channels found. Check that temperature, status, target and automatic heat entities are enabled.",
+      "invalid_names": "Give each tank a different name."
+    },
+    "abort": {"already_configured": "This aquarium controller is already configured."}
+  }
+}

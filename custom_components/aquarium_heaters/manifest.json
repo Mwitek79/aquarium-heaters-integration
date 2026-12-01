@@ -1,0 +1,12 @@
+{
+  "domain": "aquarium_heaters",
+  "name": "Aquarium Heaters",
+  "codeowners": ["@Mwitek79"],
+  "config_flow": true,
+  "dependencies": ["esphome"],
+  "documentation": "https://github.com/Mwitek79/aquarium-heaters-integration",
+  "integration_type": "hub",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/Mwitek79/aquarium-heaters-integration/issues",
+  "version": "1.0.0"
+}
