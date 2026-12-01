@@ -20,6 +20,11 @@ Each ESP32 outlet has its own overtemperature cutoff and dedicated probe.
   Independent protection against that failure requires a separate cutoff.
 - The cutoff is a firmware setting. Home Assistant displays it as a sensor.
 
+## PCB and camera files
+
+- [XIAO carrier PCB, parts list, and fabrication files](hardware/pcb/)
+- [Two ESP32-CAM configurations and setup instructions](firmware/cameras/)
+
 ## Four-outlet wiring diagram
 
 This matches the [four-outlet firmware](firmware/fish-safety-cutoffs-1.yaml)

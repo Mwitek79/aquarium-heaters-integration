@@ -1,0 +1,10 @@
+esphome:
+  name: aquarium-camera-2
+  friendly_name: Aquarium Camera 2
+
+packages:
+  camera: !include ai-thinker-camera.yaml
+
+api:
+  encryption:
+    key: !secret aquarium_camera_2_api_key
