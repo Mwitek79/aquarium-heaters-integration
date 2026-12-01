@@ -8,17 +8,16 @@ from .entity import TankEntity
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    async_add_entities(entity(entry, tank) for tank in entry.data["tanks"]
-                       for entity in (TankTemperature, TankStatus))
+    entities = []
+    for tank in entry.data["tanks"]:
+        entities.extend((TankTemperature(entry, tank), TankStatus(entry, tank)))
+        if "cutoff" in tank:
+            entities.append(TankCutoff(entry, tank))
+    async_add_entities(entities)
 
 
-class TankTemperature(TankEntity, SensorEntity):
-    _attr_name = "Water temperature"
+class TemperatureSensor(TankEntity, SensorEntity):
     _attr_device_class = SensorDeviceClass.TEMPERATURE
-    _attr_state_class = SensorStateClass.MEASUREMENT
-
-    def __init__(self, entry, tank):
-        super().__init__(entry, tank, "temperature")
 
     @property
     def native_value(self):
@@ -36,11 +35,28 @@ class TankTemperature(TankEntity, SensorEntity):
         return state.attributes.get("unit_of_measurement") if state else None
 
 
+class TankTemperature(TemperatureSensor):
+    _attr_name = "Water temperature"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, entry, tank):
+        super().__init__(entry, tank, "temperature")
+
+
+class TankCutoff(TemperatureSensor):
+    _attr_name = "Safety cutoff"
+
+    def __init__(self, entry, tank):
+        super().__init__(entry, tank, "cutoff")
+
+
 class TankStatus(TankEntity, SensorEntity):
     _attr_name = "Heater status"
 
     def __init__(self, entry, tank):
         super().__init__(entry, tank, "status")
+        if "cutoff" in tank:
+            self._attr_name = "Safety status"
 
     @property
     def native_value(self):

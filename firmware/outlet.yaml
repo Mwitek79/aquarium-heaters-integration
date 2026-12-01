@@ -1,0 +1,107 @@
+one_wire:
+  - platform: gpio
+    pin: ${probe_pin}
+    id: cutoff_bus_${channel}
+
+globals:
+  - id: trip_${channel}
+    type: int
+    restore_value: true
+    initial_value: '0'
+  - id: good_reads_${channel}
+    type: unsigned int
+    initial_value: '0'
+  - id: probe_verified_${channel}
+    type: bool
+    initial_value: 'false'
+
+switch:
+  - platform: gpio
+    id: outlet_${channel}
+    pin: ${outlet_pin}
+    internal: true
+    restore_mode: ALWAYS_OFF
+
+sensor:
+  - platform: dallas_temp
+    id: water_${channel}
+    name: "${name} Water Temperature"
+    one_wire_id: cutoff_bus_${channel}
+    update_interval: 3s
+    filters:
+      - lambda: |-
+          return std::isfinite(x) && x > 0.0f && x < 50.0f ? x : NAN;
+      - timeout: 10s
+    on_value:
+      - lambda: |-
+          constexpr float cutoff = ${cutoff_f};
+          if (!std::isfinite(x)) {
+            id(good_reads_${channel}) = 0;
+            if (id(probe_verified_${channel}) && id(trip_${channel}) == 0)
+              id(trip_${channel}) = 2;
+            id(outlet_${channel}).turn_off();
+            return;
+          }
+          if (id(good_reads_${channel}) < 3) ++id(good_reads_${channel});
+          if (id(good_reads_${channel}) == 3) id(probe_verified_${channel}) = true;
+          if (cutoff > 0 && x * 1.8f + 32.0f >= cutoff) {
+            if (id(trip_${channel}) == 0) id(trip_${channel}) = 1;
+            id(outlet_${channel}).turn_off();
+          }
+
+  - platform: template
+    name: "${name} Safety Cutoff"
+    unit_of_measurement: "°F"
+    accuracy_decimals: 1
+    update_interval: 10s
+    lambda: |-
+      constexpr float cutoff = ${cutoff_f};
+      return cutoff > 0 ? cutoff : NAN;
+
+binary_sensor:
+  - platform: template
+    name: "${name} Outlet Command"
+    lambda: return id(outlet_${channel}).state;
+
+text_sensor:
+  - platform: template
+    name: "${name} Safety Status"
+    id: status_${channel}
+    update_interval: never
+
+button:
+  - platform: template
+    name: "${name} Reset Safety Trip"
+    on_press:
+      - lambda: |-
+          constexpr float cutoff = ${cutoff_f};
+          const float water = id(water_${channel}).state * 1.8f + 32.0f;
+          if (cutoff > 0 && id(good_reads_${channel}) == 3 &&
+              std::isfinite(water) && water <= cutoff - 1.0f) {
+            id(trip_${channel}) = 0;
+          }
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          constexpr bool armed = ${armed};
+          constexpr float cutoff = ${cutoff_f};
+          static_assert(!armed || (cutoff >= 40.0f && cutoff <= 100.0f),
+                        "Set a real per-outlet cutoff before arming");
+          const float water = id(water_${channel}).state * 1.8f + 32.0f;
+          const bool ready = id(good_reads_${channel}) == 3 && std::isfinite(water);
+          const int trip = id(trip_${channel});
+          const char *status = "Outlet powered";
+          if (trip == 1) status = "Overheat trip - reset required";
+          else if (trip != 0) status = "Probe fault - reset required";
+          else if (!armed) status = "Setup lockout";
+          else if (!ready) status = "Outlet off - checking probe";
+          else if (water >= cutoff) status = "Outlet off - high temperature";
+
+          if (armed && ready && trip == 0 && water < cutoff)
+            id(outlet_${channel}).turn_on();
+          else
+            id(outlet_${channel}).turn_off();
+
+          if (id(status_${channel}).state != status) id(status_${channel}).publish_state(status);

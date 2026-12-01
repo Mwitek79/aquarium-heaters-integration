@@ -7,7 +7,7 @@ from .entity import TankEntity
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    async_add_entities(TankHeat(entry, tank) for tank in entry.data["tanks"])
+    async_add_entities(TankHeat(entry, tank) for tank in entry.data["tanks"] if "automatic_heat" in tank)
 
 
 class TankHeat(TankEntity, SwitchEntity):

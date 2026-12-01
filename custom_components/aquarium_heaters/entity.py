@@ -8,7 +8,11 @@ from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.event import async_track_state_change_event
 
 DOMAIN = "aquarium_heaters"
-DOMAINS = {"temperature": "sensor", "status": "sensor", "target": "select", "automatic_heat": "switch"}
+DOMAINS = {
+    "temperature": "sensor", "status": "sensor", "target": "select",
+    "automatic_heat": "switch", "cutoff": "sensor", "outlet": "binary_sensor",
+    "reset": "button",
+}
 
 
 class TankEntity(Entity):
@@ -53,7 +57,7 @@ class TankEntity(Entity):
     def _bind_sources(self):
         registry = entity_registry.async_get(self.hass)
         source_ids = {kind: registry.async_get_entity_id(domain, "esphome", self.tank[kind])
-                      for kind, domain in DOMAINS.items()}
+                      for kind, domain in DOMAINS.items() if kind in self.tank}
         if source_ids == self._source_ids:
             return False
         self._remove_tracking()

@@ -1,0 +1,17 @@
+esp32:
+  board: seeed_xiao_esp32c6
+  framework:
+    type: esp-idf
+
+logger:
+  hardware_uart: USB_SERIAL_JTAG
+
+wifi:
+  reboot_timeout: 0s
+
+improv_serial:
+
+api:
+  encryption:
+    key: !secret fish_heater_api_key
+  reboot_timeout: 0s

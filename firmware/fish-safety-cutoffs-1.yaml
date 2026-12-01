@@ -1,0 +1,22 @@
+# Reuse the existing controller board, Wi-Fi provisioning, and API configuration.
+esphome:
+  name: fish-safety-cutoffs-1
+  friendly_name: Aquarium Safety Cutoffs 1
+
+preferences:
+  flash_write_interval: 1ms
+
+packages:
+  controller: !include controller.yaml
+  channel_1: !include
+    file: outlet.yaml
+    vars: {channel: "01", name: "Tank 01", probe_pin: GPIO0, outlet_pin: GPIO22, cutoff_f: 72.0, armed: "false"}
+  channel_2: !include
+    file: outlet.yaml
+    vars: {channel: "02", name: "Tank 02", probe_pin: GPIO1, outlet_pin: GPIO23, cutoff_f: 72.0, armed: "false"}
+  channel_3: !include
+    file: outlet.yaml
+    vars: {channel: "03", name: "Tank 03", probe_pin: GPIO2, outlet_pin: GPIO17, cutoff_f: 72.0, armed: "false"}
+  channel_4: !include
+    file: outlet.yaml
+    vars: {channel: "04", name: "Tank 04", probe_pin: GPIO21, outlet_pin: GPIO18, cutoff_f: 72.0, armed: "false"}

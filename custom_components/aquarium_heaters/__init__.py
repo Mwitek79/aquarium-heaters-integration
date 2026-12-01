@@ -2,7 +2,7 @@
 
 from homeassistant.const import Platform
 
-PLATFORMS = [Platform.SENSOR, Platform.SELECT, Platform.SWITCH]
+PLATFORMS = [Platform.SENSOR, Platform.SELECT, Platform.SWITCH, Platform.BINARY_SENSOR, Platform.BUTTON]
 
 
 async def async_setup_entry(hass, entry):

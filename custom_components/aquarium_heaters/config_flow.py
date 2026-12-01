@@ -2,12 +2,13 @@
 
 import re
 
+from .entity import DOMAIN
+
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigFlow
 from homeassistant.helpers import device_registry, entity_registry, selector
 
-DOMAIN = "aquarium_heaters"
 SOURCE_NAMES = {
     ("sensor", "Temperature"): "temperature",
     ("sensor", "Status"): "status",
@@ -16,16 +17,39 @@ SOURCE_NAMES = {
 }
 
 
+SAFETY_NAMES = {
+    ("sensor", "Water Temperature"): "temperature",
+    ("sensor", "Safety Status"): "status",
+    ("sensor", "Safety Cutoff"): "cutoff",
+    ("binary_sensor", "Outlet Command"): "outlet",
+    ("button", "Reset Safety Trip"): "reset",
+}
+
+
 def find_channels(registry, device_id):
     """Match the stable ESPHome channel names and keep registry unique IDs."""
-    channels = {}
+    legacy_channels = {}
+    safety_channels = {}
     for entity in entity_registry.async_entries_for_device(registry, device_id):
         if entity.platform != "esphome" or entity.disabled or not entity.original_name:
             continue
         match = re.search(r"(?:^|\s)Tank (\d{2}) (Temperature|Status|Target|Automatic Heat)$", entity.original_name)
         if match and (key := SOURCE_NAMES.get((entity.domain, match[2]))):
-            channels.setdefault(match[1], {})[key] = entity.unique_id
-    return {channel: items for channel, items in sorted(channels.items()) if len(items) == 4}
+            legacy_channels.setdefault(match[1], {})[key] = entity.unique_id
+        for (domain, suffix), kind in SAFETY_NAMES.items():
+            if entity.domain == domain and entity.original_name.endswith(f" {suffix}"):
+                label = entity.original_name.removesuffix(f" {suffix}")
+                safety_channels.setdefault(label, {})[kind] = entity.unique_id
+                break
+
+    if safety_channels:
+        return {
+            f"{slot:02d}": {**items, "default_name": label}
+            for slot, (label, items) in enumerate(sorted(safety_channels.items()), 1)
+            if set(items) == set(SAFETY_NAMES.values())
+        }
+
+    return {channel: items for channel, items in sorted(legacy_channels.items()) if len(items) == 4}
 
 
 class AquariumHeatersConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -69,6 +93,6 @@ class AquariumHeatersConfigFlow(ConfigFlow, domain=DOMAIN):
                 })
 
         return self.async_show_form(step_id="names", errors=errors, data_schema=vol.Schema({
-            vol.Required(f"tank_{slot}", default=f"Tank {channel}"): selector.TextSelector()
-            for slot, channel in enumerate(self.channels, 1)
+            vol.Required(f"tank_{slot}", default=items.get("default_name", f"Tank {channel}")): selector.TextSelector()
+            for slot, (channel, items) in enumerate(self.channels.items(), 1)
         }))
